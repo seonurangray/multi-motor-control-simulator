@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>다목적 모터 제어 시뮬레이터</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <span class="brand"><span class="mark" aria-hidden="true"></span> 다목적 모터 제어 시뮬레이터</span>
+      <span class="context">로컬 시뮬레이션</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="intro">
+      <h1>모터 응답 실험실</h1>
+      <p>모터와 목표값을 설정하고 응답, 전류, 보호 동작을 확인하세요.</p>
+    </header>
+
+    <div class="bench">
+      <form id="controls" class="controls">
+        <h2>실험 설정</h2>
+        <fieldset class="motor-modes">
+          <legend>모터</legend>
+          <div class="mode-options">
+            <label><input type="radio" name="motor" value="dc" checked><span>DC</span></label>
+            <label><input type="radio" name="motor" value="stepper"><span>Step</span></label>
+            <label><input type="radio" name="motor" value="bldc"><span>BLDC</span></label>
+          </div>
+        </fieldset>
+        <label class="field">
+          <span id="target-label">목표 속도</span>
+          <span class="numeric">
+            <input id="target" name="target" type="number" min="-1500" max="1500" step="0.001" value="600" required>
+            <span id="target-unit">rpm</span>
+          </span>
+        </label>
+        <label class="field">
+          <span>시뮬레이션 시간</span>
+          <span class="numeric">
+            <input name="duration" type="number" min="1" max="15" step="0.01" value="3" required>
+            <span>s</span>
+          </span>
+        </label>
+        <label class="field">
+          <span>가상 통신</span>
+          <select name="transport">
+            <option value="can">CAN</option>
+            <option value="rs485">RS-485</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>시나리오</span>
+          <select name="scenario" id="scenario">
+            <option value="normal">정상 구동</option>
+            <option value="overcurrent">과전류 주입</option>
+            <option value="overvoltage">과전압 주입</option>
+          </select>
+        </label>
+        <label class="check" id="reset-field" hidden>
+          <input type="checkbox" name="reset" disabled>
+          <span>고장 주입 종료 후 리셋</span>
+        </label>
+        <button class="run" type="submit" id="run">
+          <span aria-hidden="true">▶</span> 시뮬레이션 실행
+        </button>
+      </form>
+
+      <section class="results" aria-labelledby="results-heading">
+        <div class="result-header">
+          <div>
+            <h2 id="results-heading">응답 분석</h2>
+            <p id="result-context">실행 준비 중</p>
+          </div>
+          <button class="export" id="export" type="button" disabled>CSV 저장</button>
+        </div>
+
+        <p id="notice" class="notice" role="status"></p>
+
+        <dl class="metrics">
+          <div><dt>목표값</dt><dd id="metric-target">—</dd></div>
+          <div><dt>최종 응답</dt><dd id="metric-actual">—</dd></div>
+          <div><dt>최대 상전류</dt><dd id="metric-current">—</dd></div>
+          <div><dt>구동 상태</dt><dd id="metric-state">—</dd></div>
+        </dl>
+
+        <figure class="scope">
+          <div class="scope-header">
+            <div class="chart-modes" role="group" aria-label="그래프 종류">
+              <button type="button" data-chart="response" aria-pressed="true">응답</button>
+              <button type="button" data-chart="current" aria-pressed="false">전류</button>
+              <button type="button" data-chart="voltage" aria-pressed="false">전압</button>
+            </div>
+            <div class="legend" id="legend" aria-label="그래프 범례"></div>
+          </div>
+          <canvas id="chart" role="img" aria-label="모터 시뮬레이션 그래프"></canvas>
+          <figcaption id="chart-note">응답 데이터가 준비되면 그래프가 표시됩니다.</figcaption>
+        </figure>
+      </section>
+    </div>
+
+    <section class="events" aria-labelledby="events-heading">
+      <h2 id="events-heading">이벤트 및 가상 프레임</h2>
+      <div class="event-scroll">
+        <table>
+          <thead><tr><th scope="col">시간</th><th scope="col">이벤트</th><th scope="col">프레임</th></tr></thead>
+          <tbody id="event-body"><tr><td colspan="3">실행 후 이벤트가 표시됩니다.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
