@@ -16,39 +16,11 @@ constexpr double pole_pairs = 4.0;
 }  // namespace
 
 Dq to_dq(const Phases& phases, double angle) {
-    const double alpha = (2.0 * phases[0] - phases[1] - phases[2]) / 3.0;
-    const double beta = (phases[1] - phases[2]) / sqrt_three;
-    const double cosine = std::cos(angle);
-    const double sine = std::sin(angle);
-    return {alpha * cosine + beta * sine, -alpha * sine + beta * cosine};
+    return to_axes(phases, angle);
 }
 
 Phases to_phases(Dq axes, double angle) {
-    const double cosine = std::cos(angle);
-    const double sine = std::sin(angle);
-    const double alpha = axes.d * cosine - axes.q * sine;
-    const double beta = axes.d * sine + axes.q * cosine;
-    return {alpha, (-alpha + sqrt_three * beta) / 2.0, (-alpha - sqrt_three * beta) / 2.0};
-}
-
-double Pid::update(double target, double measurement, double limit) {
-    const double error = target - measurement;
-    const double derivative = initialized_ ? (measurement - previous_measurement_) / control_s : 0.0;
-    const double proportional_and_derivative = kp_ * error - kd_ * derivative;
-    const double candidate = integral_ + ki_ * error * control_s;
-    const double requested = proportional_and_derivative + candidate;
-
-    if ((requested <= limit || error < 0.0) && (requested >= -limit || error > 0.0)) {
-        integral_ = candidate;
-    }
-    previous_measurement_ = measurement;
-    initialized_ = true;
-    return std::clamp(proportional_and_derivative + integral_, -limit, limit);
-}
-
-void Pid::reset() {
-    integral_ = 0.0;
-    initialized_ = false;
+    return from_axes(axes, angle);
 }
 
 void Rotor::advance(double torque, double inertia, double damping) {
@@ -83,10 +55,7 @@ Phases StepperMotor::command(double target, double bus_v, bool outer_tick) {
     if (outer_tick) {
         const double goal = std::round(target * rad_per_degree / increment) * increment;
         const double remaining = goal - trajectory_angle_;
-        const double stopping_speed = std::sqrt(2.0 * max_acceleration * std::abs(remaining));
-        const double desired_speed = std::copysign(std::min(max_speed, stopping_speed), remaining);
-        const double speed_change = max_acceleration * control_s;
-        trajectory_speed_ += std::clamp(desired_speed - trajectory_speed_, -speed_change, speed_change);
+        trajectory_speed_ = ramp_velocity(trajectory_speed_, remaining, max_speed, max_acceleration, control_s);
         const double travel = trajectory_speed_ * control_s;
         if (std::abs(remaining) <= std::abs(travel) && remaining * travel >= 0.0) {
             trajectory_angle_ = goal;

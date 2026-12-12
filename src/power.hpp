@@ -4,6 +4,12 @@
 
 namespace motor {
 
+template <class Real>
+Fault power_limit_fault(Real bus_v, Real peak_current_a, Real voltage_limit_v, Real current_limit_a) {
+    if (bus_v > voltage_limit_v) return Fault::overvoltage;
+    return peak_current_a > current_limit_a ? Fault::overcurrent : Fault::none;
+}
+
 class PowerUnit {
 public:
     static constexpr double voltage_limit_v = 30.0;
@@ -29,10 +35,7 @@ public:
 
 private:
     Fault detect(double bus_v, double peak_current_a) const {
-        if (bus_v > voltage_limit_v) {
-            return Fault::overvoltage;
-        }
-        return peak_current_a > current_limit_a_ ? Fault::overcurrent : Fault::none;
+        return power_limit_fault(bus_v, peak_current_a, voltage_limit_v, current_limit_a_);
     }
 
     double current_limit_a_;

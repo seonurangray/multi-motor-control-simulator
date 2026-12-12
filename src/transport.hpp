@@ -1,22 +1,10 @@
 #pragma once
 
-#include "types.hpp"
-
-#include <cstdint>
-#include <optional>
+#include "wire.hpp"
 #include <string>
 #include <vector>
 
 namespace motor {
-
-enum class Opcode : std::uint8_t { target = 1, ack = 2 };
-
-struct Command {
-    Opcode opcode;
-    Mode mode;
-    std::uint8_t sequence;
-    double target;
-};
 
 struct Frame {
     std::optional<std::uint16_t> id;

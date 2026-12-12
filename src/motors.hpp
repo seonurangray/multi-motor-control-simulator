@@ -1,29 +1,13 @@
 #pragma once
 
-#include "types.hpp"
+#include "control.hpp"
 
 namespace motor {
 
-struct Dq {
-    double d;
-    double q;
-};
-
+using Dq = Axes<double>;
+using Pid = PidController<double>;
 Dq to_dq(const Phases& phases, double electrical_angle);
 Phases to_phases(Dq axes, double electrical_angle);
-
-class Pid {
-public:
-    Pid(double kp, double ki, double kd) : kp_(kp), ki_(ki), kd_(kd) {}
-    double update(double target, double measurement, double limit);
-    void reset();
-
-private:
-    double kp_, ki_, kd_;
-    double integral_ = 0.0;
-    double previous_measurement_ = 0.0;
-    bool initialized_ = false;
-};
 
 struct Rotor {
     double angle = 0.0;
